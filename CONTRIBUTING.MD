@@ -70,13 +70,112 @@ drives the maven-release-plugin from that branch (`-Pfast` for `prepare`, `-Pact
 
 ## Artifacts - Sonatype
 
-They are deployed to https://central.sonatype.com/
+Artifacts are deployed to Maven Central through the [Central Portal](https://central.sonatype.com/), by the
+`central-publishing-maven-plugin`. `autoPublish` is enabled: once the Portal has validated a deployment, it is published
+without any further confirmation, and **a published version can be neither modified nor deleted**.
+
+Deployments can be followed on https://central.sonatype.com/publishing/deployments. The build only waits for the
+validation: the artifacts may take a while longer to be available from Maven Central.
+
+## Set up a new computer for releases
+
+A release needs the following, none of which is held by this repository:
+
+| What | Where | Used for |
+|------|-------|----------|
+| SSH key | `~/.ssh`, registered in [GitHub](https://github.com/settings/keys) | pushing the release branch and the tag |
+| GPG key | `~/.gnupg`, public part on a keyserver | signing the artifacts and the git tag |
+| Central Portal token | `~/.m2/settings.xml`, server `central` | uploading to Maven Central |
+| ActiveViam repository access | `~/.m2/settings.xml` | compiling `adhoc-atoti` (profile `activeviam`) |
+
+### 1. GPG key
+
+There is no GPG key to register in the Sonatype account: Central fetches the public key from a keyserver. Each computer may
+have its own key. Do not revoke the key of a previous computer unless it is compromised: it signs the earlier releases.
+
+Check for an existing key, else generate one (with a passphrase, and the email used by `git config user.email`, as git
+selects the key signing the tag from it):
+
+    gpg --list-secret-keys --keyid-format=long
+    gpg --full-generate-key
+
+The primary key must be the one signing (`[SC]` on the `sec` line), as
+[Central does not verify signatures made by a subkey](https://central.sonatype.org/publish/requirements/gpg/).
+
+Publish the public key, and check it can be fetched (it may take a few minutes):
+
+    gpg --keyserver keyserver.ubuntu.com --send-keys <FINGERPRINT>
+    gpg --keyserver keyserver.ubuntu.com --recv-keys <FINGERPRINT>
+
+Optionally, add the output of `gpg --armor --export <FINGERPRINT>` to [GitHub](https://github.com/settings/keys), so that
+release tags are shown as `Verified`.
+
+Back up the private key and its revocation certificate (`~/.gnupg/openpgp-revocs.d`) in a password manager. When the key
+expires, extend it with `gpg --quick-set-expire <FINGERPRINT> 2y`, then send it again to the keyserver.
+
+### 2. GPG passphrase
+
+The release runs Maven with `--batch-mode`, in which `maven-gpg-plugin` never prompts for the passphrase: it has to be
+already cached by `gpg-agent`. The default cache (10 minutes) may be shorter than the build, so extend it in
+`~/.gnupg/gpg-agent.conf`:
+
+    default-cache-ttl 7200
+    max-cache-ttl 7200
+
+Then reload the agent with `gpgconf --kill gpg-agent`.
+
+### 3. `~/.m2/settings.xml`
+
+Generate a token at https://central.sonatype.com/usertoken. It is displayed only once, and it has an expiration date. The
+account needs to have access to the `eu.solven` namespace.
+
+```xml
+<settings>
+	<servers>
+		<server>
+			<!-- Matches `publishingServerId` in the root pom.xml -->
+			<id>central</id>
+			<username>TOKEN_USERNAME</username>
+			<password>TOKEN_PASSWORD</password>
+		</server>
+	</servers>
+</settings>
+```
+
+The same file has to declare the private ActiveViam repository and its credentials, see the
+[ActiveViam documentation](https://docs.activeviam.com/products/atoti/server/6.1.1/docs/start/download/). The simplest is
+to copy these entries from the previous computer.
+
+This file holds secrets: restrict it with `chmod 600 ~/.m2/settings.xml`, and never commit it.
+
+### 4. Check the setup
+
+In the terminal from which the release will be run, cache the passphrase, then build and sign everything without
+deploying anything:
+
+    export GPG_TTY=$(tty)
+    echo test | gpg --clearsign
+    mvn clean verify -Pfast,sonatype,activeviam --batch-mode
+
+This checks the signature and the access to the ActiveViam repository. It checks neither the Central token nor the
+publication of the GPG key, which are only used on deployment.
 
 ## In case of error:
 
-        git reset --hard HEAD~~
-        git tag -d vXXX
-        git push --delete origin vXXX
+First check the [deployments](https://central.sonatype.com/publishing/deployments). If the version has been published, it
+can not be re-used: keep its tag, fix the issue and release the next version.
+
+Else, drop the release branch and the tag, as `release.sh` refuses to start if either of them exists. Depending on when
+the release failed, some of them may not exist:
+
+    git checkout --force master
+    git branch -D release/vX.Y.Z
+    git push --delete origin release/vX.Y.Z
+    git tag -d vX.Y.Z
+    git push --delete origin vX.Y.Z
+
+`git status` may then report files left by the maven-release-plugin (`release.properties`, `*.releaseBackup`): remove them
+with `mvn release:clean -Pactiveviam`.
 
 # Coverage
 

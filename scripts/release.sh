@@ -79,7 +79,8 @@ fi
 # Confirm before doing anything irreversible.
 echo
 read -r -p "About to release ${RELEASE_VERSION} from a fresh branch ${RELEASE_BRANCH}. Proceed? [y/N] " REPLY
-[[ "${REPLY,,}" == "y" || "${REPLY,,}" == "yes" ]] || fail "Aborted by user."
+# Not `${REPLY,,}`: macOS ships bash 3.2, which does not support it.
+[[ "${REPLY}" =~ ^[Yy]([Ee][Ss])?$ ]] || fail "Aborted by user."
 
 # 7. Create + push the release branch. Pushing first lets the maven-release-plugin
 #    push its prepare commits (release commit, next-SNAPSHOT commit, tag) onto an
