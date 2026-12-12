@@ -68,6 +68,10 @@ drives the maven-release-plugin from that branch (`-Pfast` for `prepare`, `-Pact
 `master` is protected, so the script never pushes to it — the release commits and the next-SNAPSHOT bump land on the
 `release/vX.Y.Z` branch, which is then opened as a PR for review.
 
+## Artifacts - Sonatype
+
+They are deployed to https://central.sonatype.com/
+
 ## In case of error:
 
         git reset --hard HEAD~~
