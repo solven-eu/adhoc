@@ -92,6 +92,6 @@ jobs:
     # https://docs.sonarsource.com/sonarqube-cloud/advanced-setup/ci-based-analysis/github-actions-for-sonarcloud/
     - name: SonarQubeScan
       if: matrix.java-version == '25' && matrix.os == 'ubuntu-latest'
-      uses: SonarSource/sonarqube-scan-action@7006c4492b2e0ee0f816d36501671557c97f5995 # v8.1.0
+      uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
       env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
