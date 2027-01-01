@@ -43,6 +43,7 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.NonNull;
 
 import com.google.common.collect.HashMultimap;
+import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.MultimapBuilder.SetMultimapBuilder;
 import com.google.common.collect.SetMultimap;
@@ -235,7 +236,7 @@ public class CompositeCubesTableWrapper implements ITableWrapper, IHasHealthDeta
 	@Override
 	public Map<String, CoordinatesSample> getCoordinates(Map<String, IValueMatcher> columnToValueMatcher, int limit) {
 		if (columnToValueMatcher.isEmpty()) {
-			return Map.of();
+			return ImmutableMap.of();
 		}
 
 		Map<String, CoordinatesSample> merged = LinkedHashMap.newLinkedHashMap(columnToValueMatcher.size());
@@ -530,7 +531,7 @@ public class CompositeCubesTableWrapper implements ITableWrapper, IHasHealthDeta
 			Map<String, Object> missingColumnsAsmask;
 
 			if (subMissingColumns.isEmpty()) {
-				missingColumnsAsmask = Map.of();
+				missingColumnsAsmask = ImmutableMap.of();
 			} else {
 				missingColumnsAsmask = LinkedHashMap.newLinkedHashMap(subMissingColumns.size());
 				subMissingColumns.forEach(column -> missingColumnsAsmask.put(column,
@@ -926,7 +927,7 @@ public class CompositeCubesTableWrapper implements ITableWrapper, IHasHealthDeta
 		if (subMeasure instanceof IHasAggregationKey hasAggregationKey) {
 			return hasAggregationKey.getAggregationOptions();
 		} else {
-			return Map.of();
+			return ImmutableMap.of();
 		}
 	}
 
